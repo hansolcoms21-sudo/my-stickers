@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="스티커" />
+  <title>내 스티커</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #fff9f5;
+      --card: #ffffff;
+      --accent: #ff6b6b;
+      --accent2: #ffd93d;
+      --accent3: #6bcb77;
+      --text: #2d2d2d;
+      --sub: #999;
+      --border: #f0e8e0;
+      --shadow: 0 4px 20px rgba(255, 107, 107, 0.12);
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    /* ───── LOCK SCREEN ───── */
+    #lockScreen {
+      position: fixed; inset: 0;
+      background: linear-gradient(145deg, #fff0ea 0%, #ffe4f0 50%, #e8f4ff 100%);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 28px; z-index: 999;
+      transition: opacity 0.4s, transform 0.4s;
+    }
+    #lockScreen.hidden { opacity: 0; transform: scale(1.05); pointer-events: none; }
+
+    .lock-emoji { font-size: 64px; animation: bounce 2s infinite; }
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    .lock-title { font-size: 26px; font-weight: 900; color: var(--text); }
+    .lock-sub { font-size: 14px; color: var(--sub); margin-top: -18px; }
+
+    .lock-input-wrap {
+      display: flex; flex-direction: column; gap: 12px; width: 280px;
+    }
+    .lock-input {
+      width: 100%; padding: 16px 20px;
+      border: 2.5px solid var(--border);
+      border-radius: 16px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 18px; font-weight: 700;
+      background: white; color: var(--text);
+      outline: none; text-align: center;
+      letter-spacing: 4px;
+      transition: border-color 0.2s;
+    }
+    .lock-input:focus { border-color: var(--accent); }
+    .lock-input.shake {
+      animation: shake 0.4s;
+      border-color: var(--accent);
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    .lock-btn {
+      padding: 16px; border: none; border-radius: 16px;
+      background: var(--accent); color: white;
+      font-family: 'Nunito', sans-serif;
+      font-size: 17px; font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+      box-shadow: 0 4px 16px rgba(255,107,107,0.35);
+    }
+    .lock-btn:active { transform: scale(0.96); }
+    .lock-error {
+      font-size: 13px; color: var(--accent);
+      font-weight: 700; text-align: center;
+      min-height: 18px;
+    }
+
+    /* ───── MAIN APP ───── */
+    #app { display: none; padding-bottom: 100px; }
+    #app.visible { display: block; }
+
+    .top-bar {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(255,249,245,0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 16px 20px 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1.5px solid var(--border);
+    }
+    .app-title { font-size: 24px; font-weight: 900; }
+    .app-title span { color: var(--accent); }
+
+    .top-actions { display: flex; gap: 10px; }
+    .icon-btn {
+      width: 42px; height: 42px; border-radius: 14px;
+      border: none; background: white;
+      box-shadow: var(--shadow); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+      transition: transform 0.15s;
+    }
+    .icon-btn:active { transform: scale(0.9); }
+
+    /* Search */
+    .search-wrap {
+      padding: 12px 20px 0;
+    }
+    .search-input {
+      width: 100%; padding: 12px 16px 12px 40px;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 15px; font-weight: 600;
+      background: white; color: var(--text);
+      outline: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23bbb' stroke-width='2.5'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: 14px center;
+      transition: border-color 0.2s;
+    }
+    .search-input:focus { border-color: var(--accent); }
+
+    /* Category tabs */
+    .cats-wrap {
+      padding: 14px 20px 0;
+      display: flex; gap: 8px;
+      overflow-x: auto; scrollbar-width: none;
+    }
+    .cats-wrap::-webkit-scrollbar { display: none; }
+    .cat-chip {
+      flex-shrink: 0;
+      padding: 7px 16px; border-radius: 50px;
+      border: 2px solid var(--border);
+      background: white;
+      font-family: 'Nunito', sans-serif;
+      font-size: 13px; font-weight: 700;
+      color: var(--sub); cursor: pointer;
+      transition: all 0.15s;
+    }
+    .cat-chip.active {
+      background: var(--accent); border-color: var(--accent);
+      color: white;
+    }
+
+    /* Grid */
+    .grid {
+      padding: 16px 20px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .sticker-card {
+      aspect-ratio: 1;
+      background: white;
+      border-radius: var(--radius);
+      border: 2px solid var(--border);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      cursor: pointer; position: relative; overflow: hidden;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .sticker-card:active { transform: scale(0.93); }
+    .sticker-card.copied {
+      border-color: var(--accent3);
+      animation: pop 0.3s;
+    }
+    @keyframes pop {
+      0% { transform: scale(1); }
+      40% { transform: scale(0.88); }
+      70% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+
+    .sticker-img {
+      width: 75%; height: 75%; object-fit: contain;
+      pointer-events: none; user-select: none;
+    }
+
+    .copied-overlay {
+      position: absolute; inset: 0;
+      background: rgba(107, 203, 119, 0.85);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; border-radius: calc(var(--radius) - 2px);
+      transition: opacity 0.2s;
+    }
+    .sticker-card.copied .copied-overlay { opacity: 1; }
+    .copied-check { font-size: 36px; }
+
+    .sticker-label {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      font-size: 10px; font-weight: 700; color: var(--sub);
+      text-align: center; padding: 4px 4px 5px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      background: linear-gradient(transparent, rgba(255,255,255,0.9));
+    }
+
+    /* Long press delete */
+    .delete-btn {
+      position: absolute; top: 6px; right: 6px;
+      width: 24px; height: 24px; border-radius: 50%;
+      background: var(--accent); color: white;
+      border: none; font-size: 13px; cursor: pointer;
+      display: none; align-items: center; justify-content: center;
+      font-weight: 900; z-index: 2;
+    }
+    .sticker-card.edit-mode .delete-btn { display: flex; }
+    .sticker-card.edit-mode { animation: wiggle 0.5s infinite; }
+    @keyframes wiggle {
+      0%, 100% { transform: rotate(-1.5deg); }
+      50% { transform: rotate(1.5deg); }
+    }
+
+    /* Empty state */
+    .empty {
+      padding: 60px 20px; text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+    }
+    .empty-emoji { font-size: 56px; }
+    .empty-text { font-size: 18px; font-weight: 800; color: var(--text); }
+    .empty-sub { font-size: 14px; color: var(--sub); line-height: 1.6; }
+
+    /* FAB */
+    .fab {
+      position: fixed; bottom: 28px; right: 24px;
+      width: 62px; height: 62px; border-radius: 22px;
+      background: var(--accent); color: white;
+      border: none; font-size: 30px; cursor: pointer;
+      box-shadow: 0 6px 24px rgba(255,107,107,0.45);
+      display: flex; align-items: center; justify-content: center;
+      transition: transform 0.15s;
+      z-index: 20;
+    }
+    .fab:active { transform: scale(0.9); }
+
+    /* Upload modal */
+    .modal-bg {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.35);
+      z-index: 100; display: none;
+      align-items: flex-end; justify-content: center;
+      backdrop-filter: blur(4px);
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: white;
+      border-radius: 28px 28px 0 0;
+      padding: 24px 24px 40px;
+      width: 100%; max-width: 480px;
+      transform: translateY(100%);
+      transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .modal-bg.open .modal { transform: translateY(0); }
+
+    .modal-handle {
+      width: 40px; height: 5px; border-radius: 3px;
+      background: var(--border); margin: 0 auto 20px;
+    }
+    .modal-title { font-size: 20px; font-weight: 900; margin-bottom: 6px; }
+    .modal-sub { font-size: 13px; color: var(--sub); margin-bottom: 20px; }
+
+    .upload-zone {
+      border: 2.5px dashed var(--border);
+      border-radius: 20px; padding: 36px 20px;
+      text-align: center; cursor: pointer;
+      transition: border-color 0.2s, background 0.2s, transform 0.2s;
+    }
+    .upload-zone:active { background: #fff0ea; border-color: var(--accent); }
+    .upload-zone.drag-over {
+      background: #fff0ea;
+      border-color: var(--accent);
+      border-style: solid;
+      transform: scale(1.02);
+    }
+    .upload-zone-icon { font-size: 40px; margin-bottom: 10px; transition: transform 0.2s; }
+    .upload-zone.drag-over .upload-zone-icon { transform: scale(1.2); }
+    .upload-zone-text { font-size: 15px; font-weight: 700; color: var(--text); }
+    .upload-zone-sub { font-size: 12px; color: var(--sub); margin-top: 4px; }
+
+    #fileInput { display: none; }
+
+    .name-input-wrap { margin-top: 16px; }
+    .name-input-label { font-size: 13px; font-weight: 700; color: var(--sub); margin-bottom: 6px; display: block; }
+    .name-input {
+      width: 100%; padding: 12px 16px;
+      border: 2px solid var(--border); border-radius: 14px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 15px; font-weight: 600;
+      background: white; color: var(--text); outline: none;
+      transition: border-color 0.2s;
+    }
+    .name-input:focus { border-color: var(--accent); }
+
+    .cat-select {
+      width: 100%; padding: 12px 16px;
+      border: 2px solid var(--border); border-radius: 14px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 15px; font-weight: 600;
+      background: white; color: var(--text);
+      outline: none; margin-top: 10px;
+      -webkit-appearance: none; appearance: none;
+    }
+
+    .preview-img {
+      width: 80px; height: 80px; object-fit: contain;
+      border-radius: 14px; border: 2px solid var(--border);
+      margin: 12px auto; display: block;
+    }
+
+    .save-btn {
+      margin-top: 18px; width: 100%;
+      padding: 16px; border: none; border-radius: 16px;
+      background: var(--accent); color: white;
+      font-family: 'Nunito', sans-serif;
+      font-size: 17px; font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(255,107,107,0.3);
+      transition: transform 0.15s;
+    }
+    .save-btn:active { transform: scale(0.97); }
+    .save-btn:disabled { background: #ddd; box-shadow: none; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 110px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--text); color: white;
+      padding: 10px 20px; border-radius: 50px;
+      font-size: 14px; font-weight: 700;
+      opacity: 0; transition: all 0.3s;
+      pointer-events: none; white-space: nowrap; z-index: 200;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Settings modal */
+    .settings-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 0; border-bottom: 1.5px solid var(--border);
+    }
+    .settings-label { font-size: 15px; font-weight: 700; }
+    .settings-sub { font-size: 12px; color: var(--sub); margin-top: 2px; }
+    .settings-input {
+      width: 140px; padding: 8px 12px;
+      border: 2px solid var(--border); border-radius: 10px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 14px; font-weight: 700;
+      background: white; color: var(--text);
+      outline: none; text-align: center;
+    }
+    .settings-input:focus { border-color: var(--accent); }
+    .danger-btn {
+      margin-top: 16px; width: 100%;
+      padding: 14px; border: 2px solid var(--accent);
+      border-radius: 14px; background: transparent;
+      color: var(--accent);
+      font-family: 'Nunito', sans-serif;
+      font-size: 15px; font-weight: 800;
+      cursor: pointer;
+    }
+    .count-badge {
+      background: var(--accent); color: white;
+      font-size: 11px; font-weight: 800;
+      padding: 2px 8px; border-radius: 50px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- LOCK SCREEN -->
+<div id="lockScreen">
+  <div class="lock-emoji">🔐</div>
+  <div class="lock-title">내 스티커 보관함</div>
+  <div class="lock-sub">비밀번호를 입력해 주세요</div>
+  <div class="lock-input-wrap">
+    <input class="lock-input" id="pwInput" type="password" placeholder="••••••" maxlength="20"
+      onkeydown="if(event.key==='Enter') checkPw()" />
+    <div class="lock-error" id="lockError"></div>
+    <button class="lock-btn" onclick="checkPw()">입장하기 ✨</button>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <div class="top-bar">
+    <div class="app-title">🎀 <span>스티커</span></div>
+    <div class="top-actions">
+      <button class="icon-btn" onclick="toggleEditMode()" id="editBtn" title="편집">✏️</button>
+      <button class="icon-btn" onclick="openSettings()" title="설정">⚙️</button>
+    </div>
+  </div>
+
+  <div class="search-wrap">
+    <input class="search-input" id="searchInput" placeholder="스티커 검색..." oninput="renderGrid()" />
+  </div>
+
+  <div class="cats-wrap" id="catsWrap"></div>
+
+  <div class="grid" id="stickerGrid"></div>
+</div>
+
+<!-- FAB -->
+<button class="fab" onclick="openUpload()">＋</button>
+
+<!-- UPLOAD MODAL -->
+<div class="modal-bg" id="uploadModal" onclick="handleModalBgClick(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">스티커 추가 ✨</div>
+    <div class="modal-sub">PNG 이미지를 선택해 주세요</div>
+
+    <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+      <div class="upload-zone-icon" id="uploadIcon">📁</div>
+      <div class="upload-zone-text" id="uploadZoneText">사진 선택하기</div>
+      <div class="upload-zone-sub">드래그 & 드롭 또는 탭해서 선택 · PNG, JPG, GIF, WEBP</div>
+      <img class="preview-img" id="previewImg" style="display:none" />
+    </div>
+    <input type="file" id="fileInput" accept="image/*" onchange="onFileSelect(event)" />
+
+    <div class="name-input-wrap">
+      <label class="name-input-label">스티커 이름</label>
+      <input class="name-input" id="stickerName" placeholder="예: 귀여운 곰돌이" maxlength="30" />
+    </div>
+
+    <select class="cat-select" id="stickerCat">
+      <option value="">카테고리 선택 (선택사항)</option>
+    </select>
+
+    <button class="save-btn" id="saveBtn" onclick="saveSticker()" disabled>저장하기</button>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-bg" id="settingsModal" onclick="handleSettingsBgClick(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">설정 ⚙️</div>
+
+    <div class="settings-row">
+      <div>
+        <div class="settings-label">비밀번호 변경</div>
+        <div class="settings-sub">현재 비밀번호로 먼저 로그인되어 있어야 해요</div>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; margin-top:10px;">
+      <input class="name-input" id="newPw" type="password" placeholder="새 비밀번호" style="flex:1" />
+      <button class="save-btn" style="width:auto; padding:12px 16px; margin-top:0" onclick="changePw()">변경</button>
+    </div>
+
+    <div class="settings-row" style="margin-top:16px;">
+      <div>
+        <div class="settings-label">카테고리 추가</div>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; margin-top:10px;">
+      <input class="name-input" id="newCat" placeholder="카테고리 이름" style="flex:1" />
+      <button class="save-btn" style="width:auto; padding:12px 16px; margin-top:0" onclick="addCategory()">추가</button>
+    </div>
+    <div id="catList" style="margin-top:10px; display:flex; flex-wrap:wrap; gap:8px;"></div>
+
+    <div class="settings-row" style="margin-top:16px;">
+      <div>
+        <div class="settings-label">저장된 스티커</div>
+      </div>
+      <span class="count-badge" id="stickerCount">0</span>
+    </div>
+
+    <button class="danger-btn" onclick="logout()">🔓 로그아웃</button>
+    <button class="danger-btn" style="margin-top:8px; border-color:#ff4444; color:#ff4444" onclick="clearAll()">🗑 전체 삭제</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ───────────────────────────────
+  // CONFIG
+  const DEFAULT_PW = '0000'; // ← 여기서 기본 비밀번호 변경
+  // ───────────────────────────────
+
+  let stickers = [];
+  let categories = ['전체'];
+  let activeCategory = '전체';
+  let editMode = false;
+  let selectedFileData = null;
+
+  // ── Init ──
+  function init() {
+    const pw = localStorage.getItem('stickerPw') || DEFAULT_PW;
+    const authed = sessionStorage.getItem('stickerAuth');
+    if (authed === pw) {
+      showApp();
+    }
+
+    stickers = JSON.parse(localStorage.getItem('stickers') || '[]');
+    const savedCats = JSON.parse(localStorage.getItem('stickerCats') || '[]');
+    if (savedCats.length) {
+      categories = ['전체', ...savedCats.filter(c => c !== '전체')];
+    }
+    renderCats();
+    renderGrid();
+    updateSettingsCount();
+  }
+
+  // ── Auth ──
+  function checkPw() {
+    const input = document.getElementById('pwInput').value;
+    const pw = localStorage.getItem('stickerPw') || DEFAULT_PW;
+    if (input === pw) {
+      sessionStorage.setItem('stickerAuth', pw);
+      document.getElementById('lockScreen').classList.add('hidden');
+      setTimeout(showApp, 400);
+    } else {
+      const el = document.getElementById('pwInput');
+      el.classList.add('shake');
+      document.getElementById('lockError').textContent = '비밀번호가 틀렸어요 🙈';
+      setTimeout(() => { el.classList.remove('shake'); el.value = ''; }, 600);
+    }
+  }
+
+  function showApp() {
+    document.getElementById('lockScreen').style.display = 'none';
+    document.getElementById('app').classList.add('visible');
+  }
+
+  function logout() {
+    sessionStorage.removeItem('stickerAuth');
+    location.reload();
+  }
+
+  // ── Categories ──
+  function renderCats() {
+    const wrap = document.getElementById('catsWrap');
+    wrap.innerHTML = '';
+    categories.forEach(cat => {
+      const chip = document.createElement('button');
+      chip.className = 'cat-chip' + (cat === activeCategory ? ' active' : '');
+      chip.textContent = cat;
+      chip.onclick = () => { activeCategory = cat; renderCats(); renderGrid(); };
+      wrap.appendChild(chip);
+    });
+    // Refresh cat select in upload modal
+    const sel = document.getElementById('stickerCat');
+    const prev = sel.value;
+    sel.innerHTML = '<option value="">카테고리 선택 (선택사항)</option>';
+    categories.filter(c => c !== '전체').forEach(cat => {
+      const opt = document.createElement('option');
+      opt.value = cat; opt.textContent = cat;
+      sel.appendChild(opt);
+    });
+    sel.value = prev;
+
+    // Settings cat list
+    const catList = document.getElementById('catList');
+    if (catList) {
+      catList.innerHTML = '';
+      categories.filter(c => c !== '전체').forEach(cat => {
+        const chip = document.createElement('div');
+        chip.style.cssText = 'background:#fff0ea; color:var(--accent); padding:6px 12px; border-radius:50px; font-size:13px; font-weight:700; display:flex; align-items:center; gap:6px;';
+        chip.innerHTML = `${cat} <span style="cursor:pointer;font-weight:900" onclick="deleteCategory('${cat}')">×</span>`;
+        catList.appendChild(chip);
+      });
+    }
+  }
+
+  function addCategory() {
+    const name = document.getElementById('newCat').value.trim();
+    if (!name || categories.includes(name)) return;
+    categories.push(name);
+    saveCats();
+    renderCats();
+    document.getElementById('newCat').value = '';
+    showToast(`"${name}" 카테고리 추가! 🎉`);
+  }
+
+  function deleteCategory(name) {
+    categories = categories.filter(c => c !== name);
+    saveCats();
+    renderCats();
+  }
+
+  function saveCats() {
+    localStorage.setItem('stickerCats', JSON.stringify(categories.filter(c => c !== '전체')));
+  }
+
+  // ── Grid ──
+  function renderGrid() {
+    const query = document.getElementById('searchInput').value.toLowerCase();
+    const grid = document.getElementById('stickerGrid');
+    grid.innerHTML = '';
+
+    let filtered = stickers.filter(s => {
+      const catOk = activeCategory === '전체' || s.category === activeCategory;
+      const searchOk = !query || s.name.toLowerCase().includes(query);
+      return catOk && searchOk;
+    });
+
+    if (filtered.length === 0) {
+      grid.innerHTML = `
+        <div class="empty" style="grid-column:1/-1">
+          <div class="empty-emoji">${stickers.length === 0 ? '🎨' : '🔍'}</div>
+          <div class="empty-text">${stickers.length === 0 ? '스티커가 없어요!' : '검색 결과 없음'}</div>
+          <div class="empty-sub">${stickers.length === 0 ? '+ 버튼으로 첫 스티커를\n추가해 보세요 ✨' : '다른 검색어를 입력해 보세요'}</div>
+        </div>`;
+      return;
+    }
+
+    filtered.forEach(s => {
+      const card = document.createElement('div');
+      card.className = 'sticker-card' + (editMode ? ' edit-mode' : '');
+      card.dataset.id = s.id;
+
+      card.innerHTML = `
+        <img class="sticker-img" src="${s.data}" alt="${s.name}" draggable="false" />
+        <div class="copied-overlay"><span class="copied-check">✓</span></div>
+        <div class="sticker-label">${s.name}</div>
+        <button class="delete-btn" onclick="deleteSticker('${s.id}', event)">×</button>
+      `;
+
+      if (!editMode) {
+        card.onclick = () => copySticker(s.id, card);
+      }
+
+      grid.appendChild(card);
+    });
+  }
+
+  // ── Copy ──
+  async function copySticker(id, card) {
+    const s = stickers.find(x => x.id === id);
+    if (!s) return;
+
+    try {
+      // Convert base64 to blob
+      const res = await fetch(s.data);
+      const blob = await res.blob();
+
+      // Try modern clipboard API first
+      if (navigator.clipboard && window.ClipboardItem) {
+        await navigator.clipboard.write([
+          new ClipboardItem({ [blob.type]: blob })
+        ]);
+        showCopiedFeedback(card);
+        showToast(`"${s.name}" 복사됨! 이제 붙여넣기 하세요 ✂️`);
+      } else {
+        // Fallback: show image in full screen for manual save
+        fallbackCopy(s);
+      }
+    } catch (e) {
+      // Safari fallback
+      fallbackCopy(s);
+    }
+  }
+
+  function fallbackCopy(s) {
+    // For Safari which doesn't support clipboard image write
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;';
+    overlay.innerHTML = `
+      <div style="color:white;font-family:Nunito;font-size:18px;font-weight:800;">이미지를 꾹 눌러서 복사하세요!</div>
+      <img src="${s.data}" style="max-width:80vw;max-height:60vh;border-radius:16px;" />
+      <button onclick="this.parentElement.remove()" style="background:white;color:#333;border:none;padding:14px 32px;border-radius:50px;font-family:Nunito;font-size:16px;font-weight:800;">닫기</button>
+    `;
+    document.body.appendChild(overlay);
+  }
+
+  function showCopiedFeedback(card) {
+    card.classList.add('copied');
+    // Haptic feedback via vibration
+    if (navigator.vibrate) navigator.vibrate(50);
+    setTimeout(() => card.classList.remove('copied'), 1200);
+  }
+
+  // ── Upload ──
+  function openUpload() {
+    selectedFileData = null;
+    document.getElementById('stickerName').value = '';
+    document.getElementById('stickerCat').value = '';
+    document.getElementById('fileInput').value = '';
+    document.getElementById('previewImg').style.display = 'none';
+    document.getElementById('uploadIcon').style.display = '';
+    document.getElementById('uploadZoneText').textContent = '사진 선택하기';
+    document.getElementById('saveBtn').disabled = true;
+    document.getElementById('uploadModal').classList.add('open');
+    setupDragDrop();
+  }
+
+  function setupDragDrop() {
+    const zone = document.getElementById('uploadZone');
+    if (zone._dragSetup) return;
+    zone._dragSetup = true;
+
+    zone.addEventListener('dragenter', e => {
+      e.preventDefault(); e.stopPropagation();
+      zone.classList.add('drag-over');
+      document.getElementById('uploadIcon').textContent = '🎯';
+      document.getElementById('uploadZoneText').textContent = '여기에 놓아주세요!';
+    });
+    zone.addEventListener('dragover', e => {
+      e.preventDefault(); e.stopPropagation();
+    });
+    zone.addEventListener('dragleave', e => {
+      e.preventDefault(); e.stopPropagation();
+      zone.classList.remove('drag-over');
+      if (!selectedFileData) {
+        document.getElementById('uploadIcon').textContent = '📁';
+        document.getElementById('uploadZoneText').textContent = '사진 선택하기';
+      }
+    });
+    zone.addEventListener('drop', e => {
+      e.preventDefault(); e.stopPropagation();
+      zone.classList.remove('drag-over');
+      const file = e.dataTransfer.files[0];
+      if (file && file.type.startsWith('image/')) {
+        loadFile(file);
+      } else {
+        showToast('이미지 파일만 가능해요 🙈');
+        document.getElementById('uploadIcon').textContent = '📁';
+        document.getElementById('uploadZoneText').textContent = '사진 선택하기';
+      }
+    });
+  }
+
+  function loadFile(file) {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      selectedFileData = ev.target.result;
+      document.getElementById('previewImg').src = selectedFileData;
+      document.getElementById('previewImg').style.display = 'block';
+      document.getElementById('uploadIcon').style.display = 'none';
+      if (!document.getElementById('stickerName').value) {
+        document.getElementById('stickerName').value = file.name.replace(/\.[^.]+$/, '');
+      }
+      document.getElementById('saveBtn').disabled = false;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function handleModalBgClick(e) {
+    if (e.target === e.currentTarget) closeUpload();
+  }
+
+  function closeUpload() {
+    document.getElementById('uploadModal').classList.remove('open');
+  }
+
+  function onFileSelect(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    loadFile(file);
+  }
+
+  function saveSticker() {
+    if (!selectedFileData) return;
+    const name = document.getElementById('stickerName').value.trim() || '스티커';
+    const category = document.getElementById('stickerCat').value;
+
+    const sticker = {
+      id: Date.now().toString(),
+      name,
+      category,
+      data: selectedFileData,
+      createdAt: Date.now()
+    };
+
+    stickers.unshift(sticker);
+    localStorage.setItem('stickers', JSON.stringify(stickers));
+    closeUpload();
+    renderGrid();
+    updateSettingsCount();
+    showToast(`"${name}" 추가됨! 🎉`);
+  }
+
+  // ── Delete ──
+  function deleteSticker(id, e) {
+    e.stopPropagation();
+    const s = stickers.find(x => x.id === id);
+    if (!s) return;
+    if (!confirm(`"${s.name}" 스티커를 삭제할까요?`)) return;
+    stickers = stickers.filter(x => x.id !== id);
+    localStorage.setItem('stickers', JSON.stringify(stickers));
+    renderGrid();
+    updateSettingsCount();
+    showToast('삭제됐어요 🗑');
+  }
+
+  // ── Edit mode ──
+  function toggleEditMode() {
+    editMode = !editMode;
+    document.getElementById('editBtn').textContent = editMode ? '✅' : '✏️';
+    renderGrid();
+  }
+
+  // ── Settings ──
+  function openSettings() {
+    updateSettingsCount();
+    renderCats();
+    document.getElementById('settingsModal').classList.add('open');
+  }
+
+  function handleSettingsBgClick(e) {
+    if (e.target === e.currentTarget) document.getElementById('settingsModal').classList.remove('open');
+  }
+
+  function changePw() {
+    const newPw = document.getElementById('newPw').value.trim();
+    if (!newPw) { showToast('비밀번호를 입력해 주세요'); return; }
+    localStorage.setItem('stickerPw', newPw);
+    sessionStorage.setItem('stickerAuth', newPw);
+    document.getElementById('newPw').value = '';
+    showToast('비밀번호 변경됨! 🔐');
+  }
+
+  function clearAll() {
+    if (!confirm('모든 스티커를 삭제할까요? 되돌릴 수 없어요!')) return;
+    stickers = [];
+    localStorage.setItem('stickers', JSON.stringify([]));
+    renderGrid();
+    updateSettingsCount();
+    document.getElementById('settingsModal').classList.remove('open');
+    showToast('전체 삭제됐어요');
+  }
+
+  function updateSettingsCount() {
+    const el = document.getElementById('stickerCount');
+    if (el) el.textContent = stickers.length;
+  }
+
+  // ── Toast ──
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  // ── Start ──
+  init();
+</script>
+</body>
+</html>
